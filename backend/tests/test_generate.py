@@ -10,6 +10,7 @@ from backend.app.services.generate import (
     FALLBACK_MESSAGE,
     extract_pages,
     generate_answer,
+    parse_cited_pages,
 )
 
 
@@ -84,3 +85,10 @@ def test_missing_gemini_api_key_raises(monkeypatch: pytest.MonkeyPatch) -> None:
     with patch.object(generate_mod, "load_dotenv"):
         with pytest.raises(RuntimeError, match="GEMINI_API_KEY belum di-set"):
             generate_mod._get_client()
+
+
+def test_parse_cited_pages_formats() -> None:
+    assert parse_cited_pages("Akreditasi Unggul (hal. 11).") == [11]
+    assert parse_cited_pages("Lihat aturan (hal. 17, 18) dan visi (Hal. 64).") == [17, 18, 64]
+    assert parse_cited_pages("Ketentuan masa studi (hal. 17-19).") == [17, 18, 19]
+    assert parse_cited_pages("Informasi tidak ditemukan di panduan.") == []

@@ -243,13 +243,13 @@ def get_mock_pipeline() -> Callable[[ChatRequest], ChatResponse]:
         elif "visi" in q_lower and "fasilkom" in q_lower:
             return ChatResponse(
                 status="answered",
-                answer="Visi Fakultas Ilmu Komputer adalah menjadi fakultas yang unggul pada tahun 2030 (hal. 65).",
+                answer="Visi Fakultas Ilmu Komputer adalah menjadi fakultas yang unggul pada tahun 2030 (hal. 64).",
                 sources=[
                     CitationSource(
-                        id="visi-65-01",
-                        halaman=65,
+                        id="visi_misi-64-01",
+                        halaman=64,
                         bagian="Profil",
-                        kutipan="Visi Fasilkom adalah unggul nasional dan internasional 2030.",
+                        kutipan="Visi Fasilkom Unggul Dan Bereputasi Internasional.",
                     )
                 ],
                 mode=ChatFilter(),

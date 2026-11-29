@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 from typing import Any
 
 from dotenv import load_dotenv
@@ -13,7 +14,12 @@ from google.genai import types
 logger = logging.getLogger("umb_rag.generate")
 
 FALLBACK_MESSAGE = "Informasi tidak ditemukan di panduan."
-DEFAULT_MODEL = "gemini-2.5-flash"
+DEFAULT_MODEL = "gemini-3.5-flash-lite"
+
+_CITATION_PATTERN = re.compile(
+    r"\((?:hal\.?|halaman)\s*([0-9,\s\-–]+)\)",
+    flags=re.IGNORECASE,
+)
 
 _client: genai.Client | None = None
 
@@ -71,6 +77,33 @@ def extract_pages(chunks: list[Any]) -> list[int]:
         if halaman is None:
             continue
         pages.add(halaman)
+    return sorted(pages)
+
+
+def parse_cited_pages(answer_text: str) -> list[int]:
+    """Ekstrak daftar nomor halaman unik dari sitasi teks jawaban (mis. '(hal. 11, 17-18)')."""
+    if not answer_text:
+        return []
+
+    pages: set[int] = set()
+    for match in _CITATION_PATTERN.finditer(answer_text):
+        raw_segment = match.group(1)
+        for token in raw_segment.split(","):
+            part = token.strip().replace("–", "-")
+            if not part:
+                continue
+            if "-" in part:
+                bounds = part.split("-", maxsplit=1)
+                if len(bounds) == 2 and bounds[0].strip().isdigit() and bounds[1].strip().isdigit():
+                    start = int(bounds[0].strip())
+                    end = int(bounds[1].strip())
+                    if 0 < start <= end and (end - start) <= 20:
+                        pages.update(range(start, end + 1))
+            elif part.isdigit():
+                val = int(part)
+                if val > 0:
+                    pages.add(val)
+
     return sorted(pages)
 
 
