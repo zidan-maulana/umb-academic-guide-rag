@@ -124,7 +124,7 @@ def generate_answer(
         response = client.models.generate_content(
             model=model_name,
             contents=effective_prompt,
-            config=types.GenerateContentConfig(temperature=0.2),
+            config=types.GenerateContentConfig(temperature=0.3),
         )
         raw_text = getattr(response, "text", None)
     except Exception as exc:

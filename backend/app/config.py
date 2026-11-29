@@ -28,8 +28,8 @@ class Settings(BaseSettings):
     llm_model: Optional[str] = None
 
     # RAG Retrieval Hyperparameters
-    top_k: int = 5
-    similarity_threshold: float = 0.65
+    top_k: int = 7
+    similarity_threshold: float = 0.55
 
     # CORS
     allowed_origins: str = "http://localhost:3000,http://localhost:5173"
