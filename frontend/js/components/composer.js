@@ -2,8 +2,50 @@ import { MAX_QUESTION } from "../config.js";
 import { COPY } from "../content/copy.js";
 import { el, icon, on } from "../utils/dom.js";
 
+const BAGIAN_OPTIONS = [
+  { value: "", label: "Semua Bagian" },
+  { value: "Regulasi", label: "Regulasi" },
+  { value: "Kurikulum", label: "Kurikulum" },
+  { value: "Profil", label: "Profil & Visi Misi" },
+  { value: "Akreditasi", label: "Akreditasi" },
+];
+
+const FAKULTAS_OPTIONS = [
+  { value: "", label: "Semua Fakultas" },
+  { value: "Fasilkom", label: "Fasilkom" },
+  { value: "FT", label: "Fakultas Teknik (FT)" },
+  { value: "FEB", label: "Ekonomi & Bisnis (FEB)" },
+  { value: "Fikom", label: "Ilmu Komunikasi (Fikom)" },
+  { value: "FPsi", label: "Psikologi (FPsi)" },
+  { value: "FDSK", label: "Desain & Seni Kreatif (FDSK)" },
+];
+
+function buildSelect(id, labelText, options) {
+  const select = el(
+    "select",
+    { id, className: "composer-filter-select", "aria-label": labelText },
+    options.map((opt) => el("option", { value: opt.value, text: opt.label }))
+  );
+  return select;
+}
+
 export function createComposer({ onSubmit }) {
   let isLocked = false;
+
+  const bagianSelect = buildSelect("filter-bagian", "Filter bagian panduan", BAGIAN_OPTIONS);
+  const fakultasSelect = buildSelect("filter-fakultas", "Filter fakultas", FAKULTAS_OPTIONS);
+  const resetFilterBtn = el("button", {
+    type: "button",
+    className: "composer-filter-reset",
+    text: "Reset filter",
+    hidden: true,
+  });
+
+  const filterBar = el("div", { className: "composer-filters", role: "group", "aria-label": "Filter pencarian" }, [
+    bagianSelect,
+    fakultasSelect,
+    resetFilterBtn,
+  ]);
 
   const input = el("textarea", {
     id: "question-input",
@@ -35,6 +77,7 @@ export function createComposer({ onSubmit }) {
 
   const dock = el("footer", { className: "composer-dock" }, [
     el("div", { className: "chat-container" }, [
+      filterBar,
       form,
       el("div", { className: "composer-meta" }, [
         el("p", { className: "composer-hint", text: COPY.composerHint }),
@@ -42,6 +85,28 @@ export function createComposer({ onSubmit }) {
       ]),
     ]),
   ]);
+
+  const getFilters = () => {
+    const filters = {};
+    if (bagianSelect.value) filters.bagian = bagianSelect.value;
+    if (fakultasSelect.value) filters.fakultas = fakultasSelect.value;
+    return Object.keys(filters).length > 0 ? filters : null;
+  };
+
+  const syncFilterState = () => {
+    const hasFilter = Boolean(bagianSelect.value || fakultasSelect.value);
+    resetFilterBtn.hidden = !hasFilter;
+    bagianSelect.classList.toggle("is-active", Boolean(bagianSelect.value));
+    fakultasSelect.classList.toggle("is-active", Boolean(fakultasSelect.value));
+  };
+
+  on(bagianSelect, "change", syncFilterState);
+  on(fakultasSelect, "change", syncFilterState);
+  on(resetFilterBtn, "click", () => {
+    bagianSelect.value = "";
+    fakultasSelect.value = "";
+    syncFilterState();
+  });
 
   const resize = () => {
     input.style.height = "auto";
@@ -57,7 +122,7 @@ export function createComposer({ onSubmit }) {
   const submitCurrent = () => {
     const val = input.value.trim();
     if (!val || isLocked) return;
-    if (onSubmit) onSubmit(val);
+    if (onSubmit) onSubmit(val, getFilters());
   };
 
   on(form, "submit", (event) => {
@@ -94,6 +159,8 @@ export function createComposer({ onSubmit }) {
     setLocked(locked) {
       isLocked = locked;
       input.disabled = locked;
+      bagianSelect.disabled = locked;
+      fakultasSelect.disabled = locked;
       syncSendState();
       if (!locked) input.focus();
     },

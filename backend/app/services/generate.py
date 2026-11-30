@@ -140,10 +140,44 @@ def generate_answer(
         }
 
     answer = str(raw_text).strip()
-    is_fallback = answer == FALLBACK_MESSAGE
+    is_fallback = False
+    if answer == FALLBACK_MESSAGE:
+        is_fallback = True
+    elif answer.startswith("[NOT_FOUND]"):
+        is_fallback = True
+        stripped = answer.removeprefix("[NOT_FOUND]").strip()
+        answer = stripped or FALLBACK_MESSAGE
+
     pages = [] if is_fallback else extract_pages(chunks)
     return {
         "answer": answer,
         "pages": pages,
         "is_fallback": is_fallback,
     }
+
+
+def rewrite_query_with_history(
+    question: str, chat_history: list[dict[str, str]]
+) -> str:
+    """Tulis ulang pertanyaan lanjutan memakai riwayat chat agar retrieval tetap akurat."""
+    if not chat_history:
+        return question
+
+    try:
+        from backend.app.services.prompt import build_rewrite_prompt
+
+        rewrite_prompt = build_rewrite_prompt(question, chat_history)
+        model_name = (os.getenv("GEMINI_MODEL") or DEFAULT_MODEL).strip() or DEFAULT_MODEL
+        client = _get_client()
+        response = client.models.generate_content(
+            model=model_name,
+            contents=rewrite_prompt,
+            config=types.GenerateContentConfig(temperature=0.0),
+        )
+        rewritten = (getattr(response, "text", None) or "").strip()
+        if rewritten and len(rewritten) <= 450:
+            return rewritten
+    except Exception as exc:
+        logger.warning("Query rewriting dilewati karena error (%s): %s", type(exc).__name__, exc)
+
+    return question

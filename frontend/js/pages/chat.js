@@ -85,6 +85,31 @@ export function initChat({ onBackToLanding }) {
     header.setClearVisible(true);
     setState({ lastQuestion: question, isLoading: true }, "loading");
 
+    const rawMessages = getState().messages;
+    const cleanHistory = [];
+    for (let idx = 0; idx < rawMessages.length; idx += 1) {
+      const m = rawMessages[idx];
+      if (m.role === "user") {
+        const nextMsg = rawMessages[idx + 1];
+        if (nextMsg && (nextMsg.kind === "fallback" || nextMsg.kind === "error")) {
+          idx += 1;
+          continue;
+        }
+        if (typeof m.text === "string" && m.text.trim()) {
+          cleanHistory.push({ role: "user", content: m.text.trim().slice(0, 1500) });
+        }
+      } else if (
+        m.role === "bot" &&
+        m.kind === "normal" &&
+        !m.clarification &&
+        typeof m.text === "string" &&
+        m.text.trim()
+      ) {
+        cleanHistory.push({ role: "assistant", content: m.text.trim().slice(0, 1500) });
+      }
+    }
+    const recentHistory = cleanHistory.slice(-6);
+
     if (!fromRetry) {
       const userEntry = { role: "user", text: question, ts: Date.now() };
       addMessage(userEntry);
@@ -112,7 +137,7 @@ export function initChat({ onBackToLanding }) {
     }
 
     try {
-      const result = await askBackend(question, filters);
+      const result = await askBackend(question, filters, recentHistory);
       typing.destroy();
       finishBotReply({
         role: "bot",
@@ -158,7 +183,7 @@ export function initChat({ onBackToLanding }) {
   });
 
   welcome = createWelcome({ onSelectSuggestion: (q) => sendQuestion(q) });
-  composer = createComposer({ onSubmit: (q) => sendQuestion(q) });
+  composer = createComposer({ onSubmit: (q, filters) => sendQuestion(q, { filters }) });
   jumpLatest = createJumpLatest({
     onClick: () => {
       scrollToBottom(messagesScroll, true);

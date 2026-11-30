@@ -1,6 +1,6 @@
 """Skema Pydantic untuk request, response, filter, dan hasil retrieval (docs/api-contract.md)."""
 
-from typing import List, Optional
+from typing import List, Literal, Optional
 from pydantic import BaseModel, Field
 
 
@@ -46,10 +46,20 @@ class ClarificationInfo(BaseModel):
     options: List[str]
 
 
+class ChatMessage(BaseModel):
+    """Satu pesan riwayat percakapan untuk konteks multi-turn."""
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=2000)
+
+
 class ChatRequest(BaseModel):
     """Payload request pertanyaan dari klien."""
     question: str = Field(min_length=1, max_length=500, description="Pertanyaan seputar panduan akademik")
     filters: Optional[ChatFilter] = None
+    history: Optional[List[ChatMessage]] = Field(
+        default=None,
+        description="Riwayat pesan terakhir untuk konteks pertanyaan lanjutan",
+    )
 
 
 class ChatResponse(BaseModel):

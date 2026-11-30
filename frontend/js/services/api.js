@@ -24,13 +24,16 @@ function mapHttpError(status, body) {
   return COPY.errBusy;
 }
 
-export async function askBackend(question, filters = null) {
+export async function askBackend(question, filters = null, history = null) {
   const controller = new AbortController();
   const timer = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
   const payload = { question };
   if (filters && Object.values(filters).some(Boolean)) {
     payload.filters = filters;
+  }
+  if (Array.isArray(history) && history.length > 0) {
+    payload.history = history;
   }
 
   try {
