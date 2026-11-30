@@ -1,45 +1,159 @@
 import { GREETING_REGEX, MAX_QUESTION } from "../config.js";
 import { COPY } from "../content/copy.js";
-import { toggleTheme } from "../core/theme.js";
+import { SUGGESTIONS } from "../content/suggestions.js";
 import { askBackend } from "../services/api.js";
 import { addMessage, clearMessages, getState, setState } from "../state/store.js";
 import { createBotBubble, createUserBubble } from "../components/bubble.js";
 import { createChatHeader } from "../components/chat-header.js";
+import { createChip } from "../components/chip.js";
 import { createComposer } from "../components/composer.js";
 import { createJumpLatest } from "../components/floating.js";
+import { createMascot } from "../components/mascot.js";
 import { showToast } from "../components/toast.js";
 import { createTypingIndicator } from "../components/typing-indicator.js";
 import { createWelcome } from "../components/welcome.js";
-import { el, on, qs } from "../utils/dom.js";
+import { el, on, prefersReducedMotion, qs } from "../utils/dom.js";
 import { isNearBottom, scrollToBottom } from "../utils/scroll.js";
 import { runTypewriter } from "../utils/typewriter.js";
 
-export function initChat({ onBackToLanding }) {
+function buildCleanHistory(rawMessages) {
+  const clean = [];
+  for (let idx = 0; idx < rawMessages.length; idx += 1) {
+    const msg = rawMessages[idx];
+    if (msg.role === "user") {
+      const nextMsg = rawMessages[idx + 1];
+      if (nextMsg && (nextMsg.kind === "fallback" || nextMsg.kind === "error")) {
+        idx += 1;
+        continue;
+      }
+      if (typeof msg.text === "string" && msg.text.trim()) {
+        clean.push({ role: "user", content: msg.text.trim().slice(0, 1500) });
+      }
+    } else if (
+      msg.role === "bot" &&
+      msg.kind === "normal" &&
+      !msg.clarification &&
+      typeof msg.text === "string" &&
+      msg.text.trim()
+    ) {
+      clean.push({ role: "assistant", content: msg.text.trim().slice(0, 1500) });
+    }
+  }
+  return clean.slice(-6);
+}
+
+function flipVertical(element, mutateDom) {
+  const before = element.getBoundingClientRect();
+  mutateDom();
+  if (prefersReducedMotion()) return;
+  const after = element.getBoundingClientRect();
+  const dy = before.top - after.top;
+  if (Math.abs(dy) < 4) return;
+  element.animate(
+    [{ transform: `translateY(${dy}px)` }, { transform: "translateY(0)" }],
+    { duration: 420, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
+  );
+}
+
+export function initChat() {
   const root = qs("#chat");
   if (!root) return null;
 
-  let composer = null;
-  let welcome = null;
-  let header = null;
-  let messagesScroll = null;
-  let messagesInner = null;
-  let jumpLatest = null;
+  const existing = getState().messages;
+  const startsWithHistory = existing.length > 0;
+  let mascotToken = 0;
+  const botViews = [];
+
+  const mascot = createMascot({
+    initialState: startsWithHistory ? "hidden" : "idle",
+  });
+  const mascotSlot = el("div", { className: "hero-mascot-slot", "aria-hidden": "true" }, [
+    mascot.element,
+  ]);
+
+  const welcome = createWelcome();
+  const composer = createComposer({
+    onSubmit: (q, filters) => sendQuestion(q, { filters }),
+  });
+
+  const chipsWrap = el(
+    "div",
+    { className: "hero-chips", role: "group", "aria-label": "Contoh pertanyaan" },
+    SUGGESTIONS.map((item) =>
+      createChip({
+        question: item.q,
+        label: item.short,
+        onSelect: (q) => sendQuestion(q, { filters: composer.getFilters() }),
+      })
+    )
+  );
+
+  const heroNote = el("p", { className: "hero-note", text: COPY.disclaimer });
+
+  const messagesInner = el("div", { className: "chat-container messages__inner" });
+  const messagesScroll = el(
+    "div",
+    {
+      className: "messages",
+      id: "messages",
+      role: "log",
+      "aria-live": "polite",
+      "aria-relevant": "additions",
+    },
+    [messagesInner]
+  );
+
+  const jumpLatest = createJumpLatest({
+    onClick: () => {
+      scrollToBottom(messagesScroll, true);
+      jumpLatest.setVisible(false);
+    },
+  });
 
   const syncScrollBtn = () => {
-    if (!jumpLatest || !messagesScroll) return;
     jumpLatest.setVisible(!isNearBottom(messagesScroll));
+  };
+  on(messagesScroll, "scroll", syncScrollBtn);
+
+  const header = createChatHeader({
+    onIntro: () => sendQuestion(COPY.introQuestion),
+    onNewChat: () => handleNewChat(),
+  });
+
+  const stage = el("div", { className: "chat-stage" }, [
+    mascotSlot,
+    welcome.element,
+    chipsWrap,
+    heroNote,
+    messagesScroll,
+    jumpLatest.element,
+  ]);
+
+  const mountHeroLayout = () => {
+    root.dataset.phase = "hero";
+    welcome.show();
+    chipsWrap.hidden = false;
+    heroNote.hidden = false;
+    stage.insertBefore(composer.element, chipsWrap);
+  };
+
+  const mountActiveLayout = (phase) => {
+    root.dataset.phase = phase;
+    welcome.hide();
+    chipsWrap.hidden = true;
+    heroNote.hidden = true;
+    root.appendChild(composer.element);
   };
 
   const appendRow = (row, forceScroll = true) => {
     messagesInner.appendChild(row);
     const scrolled = scrollToBottom(messagesScroll, forceScroll);
-    if (!scrolled && jumpLatest) jumpLatest.setVisible(true);
+    if (!scrolled) jumpLatest.setVisible(true);
   };
 
   const renderEntry = (entry, { animateText = false } = {}) => {
     if (entry.role === "user") {
-      const row = createUserBubble(entry);
-      appendRow(row, true);
+      appendRow(createUserBubble(entry), true);
       return null;
     }
 
@@ -49,16 +163,33 @@ export function initChat({ onBackToLanding }) {
       onClarify: (q, field, value) => sendQuestion(q, { filters: { [field]: value } }),
       onToast: showToast,
     });
+    botViews.push(view);
     appendRow(view.element, true);
     return view;
   };
 
+  const unlockChatUi = () => {
+    setState({ isLoading: false });
+    composer.setLocked(false);
+    header.setNewChatEnabled(true);
+  };
+
+  const dismissScanningMascot = () => {
+    if (root.dataset.phase !== "scanning") return;
+    const myToken = mascotToken;
+    mascot.setState("found").then(() => {
+      if (myToken === mascotToken && root.dataset.phase === "scanning") {
+        root.dataset.phase = "chat";
+      }
+    });
+  };
+
   const finishBotReply = (entry) => {
+    dismissScanningMascot();
     addMessage(entry);
     const view = renderEntry(entry, { animateText: true });
     if (!view) {
-      setState({ isLoading: false }, "loading");
-      composer.setLocked(false);
+      unlockChatUi();
       return;
     }
 
@@ -69,46 +200,28 @@ export function initChat({ onBackToLanding }) {
         if (entry.sources && entry.sources.length) {
           view.showBadges(entry.sources);
         }
-        setState({ isLoading: false }, "loading");
-        composer.setLocked(false);
+        unlockChatUi();
         scrollToBottom(messagesScroll, false);
       },
     });
     on(view.bubble, "click", cancel);
   };
 
-  const sendQuestion = async (raw, { fromRetry = false, filters = null } = {}) => {
+  async function sendQuestion(raw, { fromRetry = false, filters = null } = {}) {
     const question = String(raw || "").trim().slice(0, MAX_QUESTION);
     if (!question || getState().isLoading) return;
 
-    welcome.hide();
-    header.setClearVisible(true);
-    setState({ lastQuestion: question, isLoading: true }, "loading");
-
-    const rawMessages = getState().messages;
-    const cleanHistory = [];
-    for (let idx = 0; idx < rawMessages.length; idx += 1) {
-      const m = rawMessages[idx];
-      if (m.role === "user") {
-        const nextMsg = rawMessages[idx + 1];
-        if (nextMsg && (nextMsg.kind === "fallback" || nextMsg.kind === "error")) {
-          idx += 1;
-          continue;
-        }
-        if (typeof m.text === "string" && m.text.trim()) {
-          cleanHistory.push({ role: "user", content: m.text.trim().slice(0, 1500) });
-        }
-      } else if (
-        m.role === "bot" &&
-        m.kind === "normal" &&
-        !m.clarification &&
-        typeof m.text === "string" &&
-        m.text.trim()
-      ) {
-        cleanHistory.push({ role: "assistant", content: m.text.trim().slice(0, 1500) });
-      }
+    const fromHero = root.dataset.phase === "hero";
+    if (fromHero) {
+      mascotToken += 1;
+      flipVertical(composer.getCardElement(), () => mountActiveLayout("scanning"));
+      mascot.setState("scanning");
     }
-    const recentHistory = cleanHistory.slice(-6);
+
+    header.setNewChatEnabled(false);
+    setState({ lastQuestion: question, isLoading: true });
+
+    const recentHistory = buildCleanHistory(getState().messages);
 
     if (!fromRetry) {
       const userEntry = { role: "user", text: question, ts: Date.now() };
@@ -151,6 +264,7 @@ export function initChat({ onBackToLanding }) {
       });
     } catch (err) {
       typing.destroy();
+      dismissScanningMascot();
       const errEntry = {
         role: "bot",
         kind: "error",
@@ -160,66 +274,38 @@ export function initChat({ onBackToLanding }) {
       };
       addMessage(errEntry);
       renderEntry(errEntry, { animateText: false });
-      setState({ isLoading: false }, "loading");
-      composer.setLocked(false);
+      unlockChatUi();
     }
-  };
-
-  const handleClear = () => {
-    if (getState().isLoading) return;
-    clearMessages();
-    messagesInner.querySelectorAll(".msg-row").forEach((node) => node.remove());
-    welcome.show();
-    header.setClearVisible(false);
-    jumpLatest.setVisible(false);
-    showToast(COPY.clearDoneToast);
-    composer.focus();
-  };
-
-  header = createChatHeader({
-    onBack: (originEl) => onBackToLanding && onBackToLanding(originEl),
-    onToggleTheme: () => toggleTheme(),
-    onClear: handleClear,
-  });
-
-  welcome = createWelcome({ onSelectSuggestion: (q) => sendQuestion(q) });
-  composer = createComposer({ onSubmit: (q, filters) => sendQuestion(q, { filters }) });
-  jumpLatest = createJumpLatest({
-    onClick: () => {
-      scrollToBottom(messagesScroll, true);
-      jumpLatest.setVisible(false);
-    },
-  });
-
-  messagesInner = el("div", { className: "chat-container messages__inner" }, [welcome.element]);
-  messagesScroll = el(
-    "div",
-    {
-      className: "messages",
-      id: "messages",
-      role: "log",
-      "aria-live": "polite",
-      "aria-relevant": "additions",
-    },
-    [messagesInner]
-  );
-
-  on(messagesScroll, "scroll", syncScrollBtn);
-
-  const stage = el("div", { className: "chat-stage" }, [messagesScroll, jumpLatest.element]);
-  root.replaceChildren(header.element, stage, composer.element);
-
-  const existing = getState().messages;
-  if (existing.length > 0) {
-    welcome.hide();
-    header.setClearVisible(true);
-    existing.forEach((entry) => renderEntry(entry, { animateText: false }));
-  } else {
-    header.setClearVisible(false);
   }
 
-  return {
-    sendQuestion,
-    focusInput: () => composer.focus(),
-  };
+  function handleNewChat() {
+    if (getState().isLoading) return;
+    const hadHistory = getState().messages.length > 0 || root.dataset.phase !== "hero";
+    composer.resetFilters();
+    if (!hadHistory) {
+      mascot.setState("blink");
+      composer.focus();
+      return;
+    }
+    mascotToken += 1;
+    clearMessages();
+    botViews.splice(0).forEach((view) => view.destroy());
+    messagesInner.replaceChildren();
+    flipVertical(composer.getCardElement(), () => mountHeroLayout());
+    mascot.setState("reset");
+    jumpLatest.setVisible(false);
+    showToast(COPY.newChatToast);
+    composer.focus();
+  }
+
+  root.replaceChildren(header.element, stage);
+  header.setNewChatEnabled(true);
+
+  if (startsWithHistory) {
+    mountActiveLayout("chat");
+    existing.forEach((entry) => renderEntry(entry, { animateText: false }));
+  } else {
+    mountHeroLayout();
+    composer.focus();
+  }
 }

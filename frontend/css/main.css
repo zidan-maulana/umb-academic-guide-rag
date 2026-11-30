@@ -1,14 +1,11 @@
 @import "./base/tokens.css";
 @import "./base/reset.css";
-@import "./base/typography.css";
 
 @import "./layout/background.css";
 @import "./layout/container.css";
-@import "./layout/scene.css";
 
-@import "./components/button.css";
-@import "./components/navbar.css";
 @import "./components/chat-header.css";
+@import "./components/mascot.css";
 @import "./components/chip.css";
 @import "./components/bubble.css";
 @import "./components/typing.css";
@@ -17,10 +14,7 @@
 @import "./components/toast.css";
 @import "./components/floating.css";
 
-@import "./pages/landing.css";
-@import "./pages/landing-sections.css";
 @import "./pages/chat.css";
 
 @import "./utilities/animations.css";
-@import "./utilities/transition.css";
 @import "./utilities/a11y.css";

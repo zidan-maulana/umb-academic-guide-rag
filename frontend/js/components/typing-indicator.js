@@ -1,6 +1,7 @@
 import { TYPING_NOTE_DELAY_MS } from "../config.js";
 import { COPY } from "../content/copy.js";
-import { el, icon } from "../utils/dom.js";
+import { el } from "../utils/dom.js";
+import { createMascot } from "./mascot.js";
 
 export function createTypingIndicator() {
   const note = el("span", {
@@ -15,11 +16,15 @@ export function createTypingIndicator() {
     el("span"),
   ]);
 
+  const mascot = createMascot({ initialState: "scanning", variant: "mini" });
+
   const row = el(
     "div",
     { className: "msg-row msg-row--bot", id: "typing-indicator", role: "status" },
     [
-      el("div", { className: "msg-avatar", "aria-hidden": "true" }, [icon("book", 16)]),
+      el("div", { className: "msg-mascot", "aria-hidden": "true" }, [
+        mascot.element,
+      ]),
       el("div", { className: "msg-col" }, [
         el("div", { className: "bubble bubble--bot" }, [
           el("div", { className: "typing" }, [
@@ -40,6 +45,7 @@ export function createTypingIndicator() {
     element: row,
     destroy() {
       window.clearTimeout(timer);
+      mascot.destroy();
       row.remove();
     },
   };

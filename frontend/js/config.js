@@ -32,15 +32,11 @@ export const REQUEST_TIMEOUT_MS = 60000;
 export const TYPING_NOTE_DELAY_MS = 6000;
 export const TYPEWRITER_CHAR_MS = 12;
 export const TYPEWRITER_MAX_MS = 2500;
-export const TRANSITION_ENTER_MS = 900;
-export const TRANSITION_BACK_MS = 600;
-export const CLEAR_CONFIRM_MS = 4000;
 export const TOAST_DURATION_MS = 2000;
 export const MAX_QUESTION = 500;
 
 export const FALLBACK_TEXT = "Informasi tidak ditemukan di panduan.";
 export const HISTORY_KEY = "umb-guide-history";
-export const THEME_KEY = "umb-guide-theme";
 
 export const GREETING_REGEX =
   /^(halo|hallo|hai|hi|hey|hei|p|assalamu\s*['’]?alaikum|assalamualaikum|selamat\s+(pagi|siang|sore|malam))\b[!?.]*$/i;

@@ -1,3 +1,21 @@
+.scene--chat {
+  position: relative;
+  z-index: var(--z-scene);
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Header floats cleanly over the top across all phases so messages fade smoothly to top edge */
+.chat-header {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+}
+
 .chat-stage {
   position: relative;
   flex: 1;
@@ -6,17 +24,48 @@
   flex-direction: column;
 }
 
-.messages {
-  flex: 1;
+[data-phase="hero"] .chat-stage {
+  justify-content: center;
+  align-items: center;
   overflow-y: auto;
-  padding-block: var(--space-5) var(--space-7);
-  scroll-padding-bottom: var(--space-6);
+  padding: 20px 0 64px;
 }
 
-.messages__inner {
+[data-phase="hero"] .messages {
+  display: none;
+}
+
+.hero-mascot-slot {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
+  justify-content: center;
+  align-items: center;
+  flex-shrink: 0;
+  width: 196px;
+  height: 196px;
+  margin-inline: auto;
+  margin-top: -18px;
+  margin-bottom: -26px;
+  transition:
+    width 420ms var(--ease),
+    height 420ms var(--ease),
+    margin 420ms var(--ease),
+    opacity 320ms var(--ease);
+}
+
+[data-phase="scanning"] .hero-mascot-slot {
+  width: 124px;
+  height: 124px;
+  margin-top: 68px;
+  margin-bottom: -10px;
+}
+
+[data-phase="chat"] .hero-mascot-slot {
+  width: 0;
+  height: 0;
+  margin: 0;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
 }
 
 .welcome {
@@ -24,50 +73,108 @@
   flex-direction: column;
   align-items: center;
   text-align: center;
-  padding-block: var(--space-6) var(--space-4);
-}
-
-.welcome.is-leaving {
-  opacity: 0;
-  transform: translateY(-10px);
-  transition: opacity 200ms var(--ease), transform 200ms var(--ease);
-}
-
-.welcome__orb {
-  width: 64px;
-  height: 64px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--grad-hero);
-  color: #FFFFFF;
-  box-shadow: var(--glow);
-  animation: orbPulse 6.5s var(--ease-in-out) infinite alternate;
+  padding-inline: var(--space-5);
+  margin-bottom: 34px;
 }
 
 .welcome__title {
-  margin-top: var(--space-5);
-  font-family: var(--font-display);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
   font-weight: 600;
-  font-size: clamp(1.5rem, 3vw, 2rem);
+  font-size: clamp(1.65rem, 3.1vw, 2.2rem);
   letter-spacing: -0.025em;
-  line-height: 1.2;
+  line-height: 1.24;
+  color: #334155;
 }
 
-.welcome__sub {
-  margin-top: var(--space-2);
-  max-width: 48ch;
-  font-size: var(--text-base);
-  color: var(--text-muted);
+.welcome__accent {
+  font-style: normal;
+  background: var(--grad-text);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
-.welcome__chips {
+.hero-note {
+  margin-top: var(--space-4);
+  padding-inline: var(--space-4);
+  font-size: var(--text-xs);
+  color: #94A3B8;
+  text-align: center;
+}
+
+/* Full-height message feed fading smoothly at the top edge under the header */
+.messages {
+  flex: 1;
+  min-height: 0;
   width: 100%;
-  margin-top: var(--space-6);
+  overflow-y: auto;
+  padding-top: 78px;
+  padding-bottom: var(--space-6);
+  scroll-padding-top: 84px;
+  scroll-padding-bottom: var(--space-6);
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-mask-image: linear-gradient(to bottom,
+      transparent 0px,
+      rgba(0, 0, 0, 0.35) 36px,
+      #000 84px,
+      #000 100%);
+  mask-image: linear-gradient(to bottom,
+      transparent 0px,
+      rgba(0, 0, 0, 0.35) 36px,
+      #000 84px,
+      #000 100%);
+}
+
+[data-phase="scanning"] .messages {
+  padding-top: var(--space-3);
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+.messages__inner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
 }
 
 @media (max-width: 639px) {
+  [data-phase="hero"] .chat-stage {
+    padding: 40px 0 44px;
+  }
+
+  .hero-mascot-slot {
+    width: 156px;
+    height: 156px;
+    margin-top: -12px;
+    margin-bottom: -20px;
+  }
+
+  [data-phase="scanning"] .hero-mascot-slot {
+    width: 104px;
+    height: 104px;
+    margin-top: 58px;
+  }
+
+  .messages {
+    padding-top: 68px;
+    -webkit-mask-image: linear-gradient(to bottom,
+        transparent 0px,
+        rgba(0, 0, 0, 0.35) 28px,
+        #000 72px,
+        #000 100%);
+    mask-image: linear-gradient(to bottom,
+        transparent 0px,
+        rgba(0, 0, 0, 0.35) 28px,
+        #000 72px,
+        #000 100%);
+  }
+
   .welcome {
-    padding-block: var(--space-4) var(--space-2);
+    padding-inline: var(--space-4);
+    margin-bottom: 24px;
   }
 }

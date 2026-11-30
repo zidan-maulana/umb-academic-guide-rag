@@ -20,32 +20,162 @@ const FAKULTAS_OPTIONS = [
   { value: "FDSK", label: "Desain & Seni Kreatif (FDSK)" },
 ];
 
-function buildSelect(id, labelText, options) {
-  const select = el(
-    "select",
-    { id, className: "composer-filter-select", "aria-label": labelText },
-    options.map((opt) => el("option", { value: opt.value, text: opt.label }))
+function buildFilterDropdown(id, baseLabel, ariaLabel, options, onChange) {
+  let value = "";
+  let isOpen = false;
+
+  const labelEl = el("span", { className: "filter-pill__label", text: baseLabel });
+  const trigger = el(
+    "button",
+    {
+      type: "button",
+      id,
+      className: "filter-pill",
+      "aria-label": ariaLabel,
+      "aria-haspopup": "listbox",
+      "aria-expanded": "false",
+    },
+    [labelEl, icon("chevron-down", 14, "filter-pill__chevron")]
   );
-  return select;
+
+  const optionButtons = options.map((opt) => {
+    const checkIcon = icon("check", 14, "filter-option__check");
+    const optBtn = el(
+      "button",
+      {
+        type: "button",
+        className: "filter-option",
+        role: "option",
+        "aria-selected": String(opt.value === ""),
+        dataset: { value: opt.value },
+      },
+      [el("span", { className: "filter-option__text", text: opt.label }), checkIcon]
+    );
+    return optBtn;
+  });
+
+  const menuInner = el("div", { className: "filter-menu__inner", role: "listbox", "aria-label": ariaLabel }, optionButtons);
+  const menu = el("div", { className: "filter-menu", hidden: true }, [menuInner]);
+  const wrap = el("div", { className: "filter-dropdown", dataset: { open: "false" } }, [
+    trigger,
+    menu,
+  ]);
+
+  const sync = () => {
+    const selected = options.find((opt) => opt.value === value);
+    const active = Boolean(value);
+    labelEl.textContent = active && selected ? selected.label : baseLabel;
+    trigger.classList.toggle("is-active", active);
+    optionButtons.forEach((btn) => {
+      const isSelected = btn.dataset.value === value;
+      btn.classList.toggle("is-selected", isSelected);
+      btn.setAttribute("aria-selected", String(isSelected));
+    });
+  };
+
+  const close = () => {
+    if (!isOpen) return;
+    isOpen = false;
+    wrap.dataset.open = "false";
+    trigger.setAttribute("aria-expanded", "false");
+    menu.hidden = true;
+  };
+
+  const open = () => {
+    if (trigger.disabled) return;
+    const rect = trigger.getBoundingClientRect();
+    const spaceBelow = window.innerHeight - rect.bottom;
+    wrap.dataset.direction = spaceBelow < 240 ? "up" : "down";
+    isOpen = true;
+    wrap.dataset.open = "true";
+    trigger.setAttribute("aria-expanded", "true");
+    menu.hidden = false;
+  };
+
+  optionButtons.forEach((btn) => {
+    on(btn, "click", () => {
+      value = btn.dataset.value || "";
+      sync();
+      close();
+      if (onChange) onChange(value);
+      trigger.focus();
+    });
+  });
+
+  sync();
+
+  return {
+    element: wrap,
+    trigger,
+    isOpen: () => isOpen,
+    open,
+    close,
+    getValue: () => value,
+    setValue(next) {
+      value = next || "";
+      sync();
+    },
+    setDisabled(disabled) {
+      if (disabled) close();
+      trigger.disabled = disabled;
+      trigger.classList.toggle("is-disabled", disabled);
+    },
+  };
 }
 
 export function createComposer({ onSubmit }) {
   let isLocked = false;
 
-  const bagianSelect = buildSelect("filter-bagian", "Filter bagian panduan", BAGIAN_OPTIONS);
-  const fakultasSelect = buildSelect("filter-fakultas", "Filter fakultas", FAKULTAS_OPTIONS);
   const resetFilterBtn = el("button", {
     type: "button",
     className: "composer-filter-reset",
-    text: "Reset filter",
+    text: "Reset",
     hidden: true,
   });
 
-  const filterBar = el("div", { className: "composer-filters", role: "group", "aria-label": "Filter pencarian" }, [
-    bagianSelect,
-    fakultasSelect,
-    resetFilterBtn,
-  ]);
+  const handleFilterChange = () => {
+    resetFilterBtn.hidden = !(bagian.getValue() || fakultas.getValue());
+  };
+
+  const bagian = buildFilterDropdown("filter-bagian", "Bagian", "Filter bagian panduan", BAGIAN_OPTIONS, handleFilterChange);
+  const fakultas = buildFilterDropdown("filter-fakultas", "Fakultas", "Filter fakultas", FAKULTAS_OPTIONS, handleFilterChange);
+  const dropdowns = [bagian, fakultas];
+  const closeDropdowns = (except = null) => {
+    dropdowns.forEach((dd) => {
+      if (dd !== except && dd.isOpen()) dd.close();
+    });
+  };
+
+  dropdowns.forEach((dd) => {
+    on(dd.trigger, "click", (event) => {
+      event.stopPropagation();
+      const willOpen = !dd.isOpen();
+      closeDropdowns(dd);
+      if (willOpen) dd.open();
+      else dd.close();
+    });
+  });
+
+  on(document, "pointerdown", (event) => {
+    if (!dropdowns.some((dd) => dd.element.contains(event.target))) {
+      closeDropdowns();
+    }
+  });
+
+  on(document, "keydown", (event) => {
+    if (event.key !== "Escape") return;
+    const openDropdown = dropdowns.find((dd) => dd.isOpen());
+    if (openDropdown) {
+      openDropdown.close();
+      openDropdown.trigger.focus();
+    }
+  });
+
+  const filterBar = el(
+    "div",
+    { className: "composer-filters", role: "group", "aria-label": "Filter pencarian" },
+    [bagian.element, fakultas.element, resetFilterBtn]
+  );
 
   const input = el("textarea", {
     id: "question-input",
@@ -66,53 +196,47 @@ export function createComposer({ onSubmit }) {
       "aria-label": COPY.sendLabel,
       disabled: true,
     },
-    [icon("arrow-right", 18)]
+    [icon("arrow-up", 18)]
   );
 
   const form = el("form", { className: "composer", id: "composer" }, [
     el("label", { className: "sr-only", for: "question-input", text: COPY.composerLabel }),
-    input,
-    sendBtn,
+    el("div", { className: "composer__top" }, [input]),
+    el("div", { className: "composer__toolbar" }, [filterBar, sendBtn]),
   ]);
 
+  const frame = el("div", { className: "composer-frame" }, [form]);
+
   const dock = el("footer", { className: "composer-dock" }, [
-    el("div", { className: "chat-container" }, [
-      filterBar,
-      form,
-      el("div", { className: "composer-meta" }, [
-        el("p", { className: "composer-hint", text: COPY.composerHint }),
-        el("p", { className: "composer-disclaimer", text: COPY.disclaimer }),
-      ]),
-    ]),
+    frame,
+    el("p", { className: "composer-disclaimer", text: COPY.disclaimer }),
   ]);
 
   const getFilters = () => {
     const filters = {};
-    if (bagianSelect.value) filters.bagian = bagianSelect.value;
-    if (fakultasSelect.value) filters.fakultas = fakultasSelect.value;
+    if (bagian.getValue()) filters.bagian = bagian.getValue();
+    if (fakultas.getValue()) filters.fakultas = fakultas.getValue();
     return Object.keys(filters).length > 0 ? filters : null;
   };
 
-  const syncFilterState = () => {
-    const hasFilter = Boolean(bagianSelect.value || fakultasSelect.value);
-    resetFilterBtn.hidden = !hasFilter;
-    bagianSelect.classList.toggle("is-active", Boolean(bagianSelect.value));
-    fakultasSelect.classList.toggle("is-active", Boolean(fakultasSelect.value));
+  const resetFilters = () => {
+    bagian.setValue("");
+    fakultas.setValue("");
+    handleFilterChange();
   };
 
-  on(bagianSelect, "change", syncFilterState);
-  on(fakultasSelect, "change", syncFilterState);
-  on(resetFilterBtn, "click", () => {
-    bagianSelect.value = "";
-    fakultasSelect.value = "";
-    syncFilterState();
-  });
+  on(resetFilterBtn, "click", resetFilters);
 
   const resize = () => {
+    if (!input.value) {
+      input.style.height = "";
+      input.style.overflowY = "hidden";
+      return;
+    }
     input.style.height = "auto";
-    const nextHeight = Math.min(input.scrollHeight, 132);
+    const nextHeight = Math.min(Math.max(input.scrollHeight, 24), 136);
     input.style.height = `${nextHeight}px`;
-    input.style.overflowY = input.scrollHeight > 132 ? "auto" : "hidden";
+    input.style.overflowY = input.scrollHeight > 136 ? "auto" : "hidden";
   };
 
   const syncSendState = () => {
@@ -122,6 +246,7 @@ export function createComposer({ onSubmit }) {
   const submitCurrent = () => {
     const val = input.value.trim();
     if (!val || isLocked) return;
+    dropdowns.forEach((dd) => dd.close());
     if (onSubmit) onSubmit(val, getFilters());
   };
 
@@ -142,15 +267,11 @@ export function createComposer({ onSubmit }) {
     }
   });
 
-  on(input, "focus", () => {
-    window.setTimeout(() => {
-      input.scrollIntoView({ block: "nearest", behavior: "smooth" });
-    }, 150);
-  });
-
   return {
     element: dock,
-    input,
+    getCardElement: () => frame,
+    getFilters,
+    resetFilters,
     clear() {
       input.value = "";
       resize();
@@ -159,8 +280,8 @@ export function createComposer({ onSubmit }) {
     setLocked(locked) {
       isLocked = locked;
       input.disabled = locked;
-      bagianSelect.disabled = locked;
-      fakultasSelect.disabled = locked;
+      bagian.setDisabled(locked);
+      fakultas.setDisabled(locked);
       syncSendState();
       if (!locked) input.focus();
     },

@@ -17,21 +17,19 @@ export function createSourceBadges(sources, { onToast } = {}) {
       ? `Halaman ${src.halaman} (${metaParts.join(" · ")})`
       : `Halaman ${src.halaman}`;
 
-    const copyRefBtn = el("button", {
+    const closeBtn = el("button", {
       type: "button",
-      className: "source-quote__action",
-      text: `Salin Hal. ${src.halaman}`,
+      className: "source-quote__action source-quote__action--blue",
+      text: "Tutup",
+      "aria-label": "Tutup kutipan sumber",
     });
-    on(copyRefBtn, "click", async () => {
-      try {
-        await copyText(`Hal. ${src.halaman}: ${src.kutipan}`);
-        if (onToast) onToast(`Kutipan Hal. ${src.halaman} disalin`);
-      } catch {
-        if (onToast) onToast(COPY.copyErrorToast);
-      }
+    on(closeBtn, "click", () => {
+      activePage = null;
+      quoteBox.hidden = true;
+      buttons.forEach((b) => b.setAttribute("aria-expanded", "false"));
     });
 
-    const actions = [copyRefBtn];
+    const actions = [closeBtn];
     if (PDF_URL) {
       const openLink = el(
         "a",
@@ -46,20 +44,8 @@ export function createSourceBadges(sources, { onToast } = {}) {
       actions.push(openLink);
     }
 
-    const closeBtn = el("button", {
-      type: "button",
-      className: "text-btn",
-      text: "Tutup",
-      "aria-label": "Tutup kutipan sumber",
-    });
-    on(closeBtn, "click", () => {
-      activePage = null;
-      quoteBox.hidden = true;
-      buttons.forEach((b) => b.setAttribute("aria-expanded", "false"));
-    });
-
     quoteBox.replaceChildren(
-      el("div", { className: "source-quote__head" }, [el("span", { text: title }), closeBtn]),
+      el("div", { className: "source-quote__head" }, [el("span", { text: title })]),
       el("p", { className: "source-quote__text", text: src.kutipan }),
       el("div", { className: "source-quote__actions" }, actions)
     );

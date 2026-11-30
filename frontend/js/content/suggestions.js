@@ -1,32 +1,18 @@
 export const SUGGESTIONS = [
   {
-    q: "Berapa SKS maksimal per semester?",
-    short: "Batas SKS per semester",
-    icon: "sks",
+    short: "Syarat kelulusan & skripsi",
+    q: "Apa saja syarat kelulusan dan pengambilan skripsi?",
   },
   {
-    q: "Berikan informasi dari matakuliah Capstone Project",
-    short: "Mata kuliah Capstone Project",
-    icon: "kurikulum",
+    short: "Aturan cuti akademik",
+    q: "Bagaimana aturan dan prosedur cuti akademik mahasiswa?",
   },
   {
-    q: "Apa syarat mengambil skripsi?",
-    short: "Syarat mengambil skripsi",
-    icon: "skripsi",
+    short: "Kurikulum Teknik Informatika",
+    q: "Bagaimana struktur kurikulum Program Studi Teknik Informatika?",
   },
   {
-    q: "Apa akreditasi Teknik Informatika?",
-    short: "Akreditasi Teknik Informatika",
-    icon: "akreditasi",
-  },
-  {
-    q: "Berapa lama batas waktu studi program sarjana?",
-    short: "Batas waktu studi sarjana",
-    icon: "waktu",
-  },
-  {
-    q: "Apa sanksi jika melanggar tata tertib ujian?",
-    short: "Sanksi tata tertib ujian",
-    icon: "aturan",
+    short: "Akreditasi program studi",
+    q: "Bagaimana status akreditasi program studi di UMB?",
   },
 ];

@@ -25,6 +25,8 @@ _CASUAL_CHITCHAT_RE = re.compile(
     r"|thanks?|thank\s*you|oke+|ok+|sip+|mantap+|siap+"
     r"|apa\s*kabar|gimana\s*kabar(?:nya)?|kabarnya\s*gimana"
     r"|kamu\s*siapa|siapa\s*(?:kamu|anda|ini)|lu\s*siapa|bisa\s*(?:bantu|ngapain)\s*apa"
+    r"|(?:(?:hai|halo)\s+mibu,?\s*)?kenalan(?:\s+yuk)?"
+    r"(?:[!.,?\s]*(?:kamu\s*siapa(?:\s+dan\s+bisa\s+bantu\s+apa)?))?"
     r")\s*[!?.,]*\s*$",
     flags=re.IGNORECASE,
 )

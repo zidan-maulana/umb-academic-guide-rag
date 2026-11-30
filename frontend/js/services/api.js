@@ -3,13 +3,14 @@ import { COPY } from "../content/copy.js";
 import { parseChatResponse } from "../utils/format.js";
 
 export async function wakeHealth() {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), 5000);
   try {
-    const controller = new AbortController();
-    const timer = window.setTimeout(() => controller.abort(), 5000);
     await fetch(HEALTH_ENDPOINT, { method: "GET", signal: controller.signal });
-    window.clearTimeout(timer);
   } catch {
-    /* diamkan saat cold start atau offline; error ditangani saat chat dikirim */
+    // Ignore cold-start/offline failures; chat requests report errors explicitly.
+  } finally {
+    window.clearTimeout(timer);
   }
 }
 

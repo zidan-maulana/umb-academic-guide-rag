@@ -1,9 +1,7 @@
-import { el, icon, on } from "../utils/dom.js";
+import { el, on } from "../utils/dom.js";
 
-export function createChip({ question, label, iconName, variant = "grid", onSelect }) {
-  const className = variant === "inline" ? "chip chip--inline" : "chip";
-  const btn = el("button", { type: "button", className }, [
-    el("span", { className: "chip__icon", "aria-hidden": "true" }, [icon(iconName, 18)]),
+export function createChip({ question, label, onSelect }) {
+  const btn = el("button", { type: "button", className: "chip" }, [
     el("span", { className: "chip__label", text: label || question }),
   ]);
 

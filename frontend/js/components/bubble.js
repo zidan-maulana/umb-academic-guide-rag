@@ -2,6 +2,7 @@ import { COPY } from "../content/copy.js";
 import { copyText } from "../utils/clipboard.js";
 import { el, icon, on } from "../utils/dom.js";
 import { formatTime, renderFormatted } from "../utils/format.js";
+import { createMascot } from "./mascot.js";
 import { createSourceBadges } from "./source-badges.js";
 
 export function createUserBubble(entry) {
@@ -133,8 +134,12 @@ export function createBotBubble(
     badgeHost,
   ]);
 
+  const mascot = createMascot({ initialState: "idle", variant: "mini" });
+
   const row = el("article", { className: "msg-row msg-row--bot" }, [
-    el("div", { className: "msg-avatar", "aria-hidden": "true" }, [icon("book", 16)]),
+    el("div", { className: "msg-mascot", "aria-hidden": "true" }, [
+      mascot.element,
+    ]),
     col,
   ]);
 
@@ -146,6 +151,9 @@ export function createBotBubble(
       if (isFallback || isError || !Array.isArray(sources) || !sources.length) return;
       const badges = createSourceBadges(sources, { onToast });
       if (badges) badgeHost.replaceChildren(badges);
+    },
+    destroy() {
+      mascot.destroy();
     },
   };
 }

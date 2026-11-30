@@ -9,40 +9,33 @@ export function runTypewriter(contentEl, fullText, { onTick, onDone } = {}) {
     return () => {};
   }
 
-  let skipped = false;
-  let timerId = 0;
+  let done = false;
+  let rafId = 0;
   const total = fullText.length;
-  const stepMs = Math.max(
-    4,
-    Math.min(TYPEWRITER_CHAR_MS, TYPEWRITER_MAX_MS / Math.max(total, 1))
-  );
-  let index = 0;
+  const duration = Math.min(TYPEWRITER_MAX_MS, Math.max(total * TYPEWRITER_CHAR_MS * 0.5, 16));
+  const start = performance.now();
 
   const finish = () => {
-    window.clearTimeout(timerId);
+    if (done) return;
+    done = true;
+    window.cancelAnimationFrame(rafId);
     renderFormatted(contentEl, fullText);
     if (onDone) onDone();
   };
 
-  const tick = () => {
-    if (skipped) {
-      finish();
-      return;
-    }
-    index = Math.min(total, index + 2);
-    renderFormatted(contentEl, fullText.slice(0, index));
-    if (onTick) onTick();
+  const step = (now) => {
+    if (done) return;
+    const progress = Math.min(1, (now - start) / duration);
+    const index = Math.max(1, Math.floor(progress * total));
     if (index >= total) {
       finish();
       return;
     }
-    timerId = window.setTimeout(tick, stepMs);
+    renderFormatted(contentEl, fullText.slice(0, index));
+    if (onTick) onTick();
+    rafId = window.requestAnimationFrame(step);
   };
 
-  tick();
-
-  return () => {
-    skipped = true;
-    finish();
-  };
+  rafId = window.requestAnimationFrame(step);
+  return finish;
 }

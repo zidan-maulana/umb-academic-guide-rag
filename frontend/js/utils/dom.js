@@ -4,10 +4,6 @@ export function qs(selector, root = document) {
   return root.querySelector(selector);
 }
 
-export function qsa(selector, root = document) {
-  return Array.from(root.querySelectorAll(selector));
-}
-
 export function el(tag, attrs = {}, children = []) {
   const node = document.createElement(tag);
   for (const [key, val] of Object.entries(attrs)) {

@@ -24,34 +24,13 @@
     scroll-behavior: auto;
   }
 
-  .bg-aurora,
-  .bg-stars,
-  .mini-pill--top,
-  .mini-pill--bottom,
-  .welcome__orb,
-  .typing__dots span,
-  .btn__spinner {
+  .typing__dots span {
     animation: none !important;
-  }
-
-  .reveal {
-    opacity: 1;
-    transform: none;
-    transition: none;
   }
 
   .source-badge {
     opacity: 1;
     animation: none;
-  }
-
-  .scene--chat.is-entering .chat-header,
-  .scene--chat.is-entering .welcome__orb,
-  .scene--chat.is-entering .welcome__title,
-  .scene--chat.is-entering .welcome__sub,
-  .scene--chat.is-entering .welcome__chips .chip,
-  .scene--chat.is-entering .composer-dock {
-    animation: none !important;
   }
 
   *,

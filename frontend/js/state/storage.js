@@ -1,21 +1,4 @@
-import { HISTORY_KEY, THEME_KEY } from "../config.js";
-
-export function loadSavedTheme() {
-  try {
-    const val = localStorage.getItem(THEME_KEY);
-    return val === "light" || val === "dark" ? val : "";
-  } catch {
-    return "";
-  }
-}
-
-export function saveTheme(theme) {
-  try {
-    localStorage.setItem(THEME_KEY, theme);
-  } catch {
-    /* abaikan saat storage penuh atau diblokir */
-  }
-}
+import { HISTORY_KEY } from "../config.js";
 
 export function loadHistory() {
   try {
