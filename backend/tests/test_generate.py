@@ -92,3 +92,15 @@ def test_parse_cited_pages_formats() -> None:
     assert parse_cited_pages("Lihat aturan (hal. 17, 18) dan visi (Hal. 64).") == [17, 18, 64]
     assert parse_cited_pages("Ketentuan masa studi (hal. 17-19).") == [17, 18, 19]
     assert parse_cited_pages("Informasi tidak ditemukan di panduan.") == []
+
+
+def test_generate_answer_not_found_marker_stripped() -> None:
+    chunks = [{"halaman": 11}]
+    client = _mock_client("[NOT_FOUND] Maaf, saya tidak dapat memberi informasi di luar konteks panduan.")
+
+    with patch.object(generate_mod, "_get_client", return_value=client):
+        result = generate_answer("prompt uji", chunks)
+
+    assert result["is_fallback"] is True
+    assert result["pages"] == []
+    assert result["answer"] == "Maaf, saya tidak dapat memberi informasi di luar konteks panduan."

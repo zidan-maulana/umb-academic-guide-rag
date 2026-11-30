@@ -348,6 +348,13 @@ def chunk_regulation_page(text: str, page_num: int) -> list[ChunkModel]:
         end_idx = heading_indices[i + 1][0] if i + 1 < len(heading_indices) else len(lines)
         topic_lines = lines[start_idx:end_idx]
         topic_text = "\n\n".join(topic_lines).strip()
+        if page_num == 25 and title == "Predikat Kelulusan":
+            topic_text = topic_text.replace(
+                "> 3,50 3,01 - 3,50 2,76 - 3,00",
+                "Dengan Pujian (Cum Laude): IPK > 3,50; "
+                "Sangat Memuaskan: IPK 3,01 - 3,50; "
+                "Memuaskan: IPK 2,76 - 3,00",
+            )
         if topic_text:
             chunks.append(
                 ChunkModel(

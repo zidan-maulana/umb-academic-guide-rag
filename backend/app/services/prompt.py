@@ -46,11 +46,11 @@ dan akurat secara akademis dalam bahasa Indonesia yang baik.
 
 4. Pertanyaan bersusun (beberapa bagian)
    - Jawab setiap bagian yang DIDUKUNG konteks, dengan sitasi.
-   - Untuk bagian yang tidak ada di konteks, tuliskan kalimat terpisah PERSIS:
-     Informasi tidak ditemukan di panduan.
+   - Untuk bagian yang tidak ada di konteks, jelaskan dengan ramah bahwa bagian tersebut
+     tidak tercantum di panduan.
    - Jangan mengisi bagian yang kosong dengan pengetahuan luar.
-   - Jika TIDAK ADA satupun bagian yang dapat dijawab dari konteks, seluruh keluaran
-     harus PERSIS string di <fallback_mechanism>, tanpa sitasi dan tanpa kalimat lain.
+   - Jika TIDAK ADA satupun bagian yang dapat dijawab dari konteks, awali seluruh
+     keluaran dengan marker [NOT_FOUND] sesuai aturan di <fallback_mechanism>.
 
 5. Bahasa, nada, dan bentuk jawaban
    - Gunakan bahasa Indonesia yang natural, mengalir, ramah, dan mudah dipahami
@@ -75,7 +75,7 @@ dan akurat secara akademis dalam bahasa Indonesia yang baik.
    di-parse oleh frontend web untuk menampilkan tombol/badge sumber halaman.
 
 9. Larangan Badge/Sitasi pada Jawaban Penolakan
-   Jika seluruh jawaban menghasilkan kalimat penolakan fallback (Informasi tidak ditemukan di panduan.),
+   Jika seluruh jawaban menghasilkan penolakan fallback (diawali [NOT_FOUND]),
    dilarang keras menyertakan sitasi nomor halaman atau badge sumber.
 
 10. Instruksi Khusus Data Akreditasi (Halaman 11)
@@ -98,15 +98,21 @@ dan akurat secara akademis dalam bahasa Indonesia yang baik.
 </strict_rules>
 
 <fallback_mechanism>
-- Gunakan fallback MUTLAK HANYA jika: <context> kosong; atau topik utama yang
-  ditanyakan pengguna sama sekali tidak ada dan tidak relevan dengan isi <context>
-  (misalnya bertanya biaya kuliah/SPP, rektor, atau topik di luar panduan).
+- Gunakan penolakan HANYA jika: <context> kosong; atau topik utama yang ditanyakan
+  pengguna sama sekali tidak ada dan tidak relevan dengan isi <context> (misalnya
+  bertanya tentang program studi lain yang tidak ada di konteks karena filter,
+  biaya kuliah/SPP, jadwal bus, resep masakan, atau nama rektor).
 - Jika topik utamanya ADA di <context> (meskipun hanya sebagian detail yang terjawab),
-  JANGAN gunakan fallback mutlak ini—jawablah secara fleksibel dengan fakta terkait
-  yang ada sesuai aturan nomor 12.
-- Ketika fallback mutlak digunakan, keluaran WAJIB identik karakter demi karakter
-  tanpa sitasi dan tanpa tambahan kalimat:
-Informasi tidak ditemukan di panduan.
+  JANGAN gunakan fallback ini—jawablah secara fleksibel dengan fakta terkait sesuai aturan 12.
+- Ketika informasi tidak tersedia di <context>, WAJIB awali jawaban dengan marker persis
+  `[NOT_FOUND] ` lalu lanjutkan dengan kalimat penolakan yang ramah, sopan, dan membantu
+  (tanpa sitasi nomor halaman):
+  * Jika pertanyaan di luar konteks akademik UMB: jelaskan bahwa Anda adalah asisten khusus
+    Panduan Akademik UMB sehingga tidak dapat memberikan informasi di luar konteks panduan,
+    lalu tawarkan bantuan seputar panduan akademik.
+  * Jika pertanyaan masih terkait kampus/akademik namun datanya tidak ada di panduan:
+    sampaikan dengan ramah bahwa hal tersebut belum tercantum di Buku Panduan Akademik UMB
+    2025/2026 dan sarankan menghubungi bagian akademik/administrasi terkait.
 </fallback_mechanism>
 
 <citation_rules>
@@ -138,14 +144,18 @@ Untuk informasi syarat pengambilannya, Anda dapat berkonsultasi lebih lanjut den
 </example>
 <example id="fallback">
 <example_query>Berapa biaya SPP mahasiswa baru tahun ini?</example_query>
-<example_response>Informasi tidak ditemukan di panduan.</example_response>
+<example_response>[NOT_FOUND] Maaf, informasi mengenai rincian biaya SPP atau uang kuliah mahasiswa baru belum tercantum di dalam Buku Panduan Akademik UMB 2025/2026. Untuk informasi biaya pendidikan resmi, Anda dapat menghubungi bagian Biro Administrasi Keuangan atau layanan admisi UMB.</example_response>
+</example>
+<example id="out_of_context">
+<example_query>Buatkan resep nasi goreng spesial</example_query>
+<example_response>[NOT_FOUND] Maaf, saya tidak dapat memberikan informasi di luar konteks Panduan Akademik Universitas Mercu Buana. Silakan tanyakan informasi seputar aturan perkuliahan, kurikulum, visi misi, atau akreditasi program studi ya!</example_response>
 </example>
 </few_shot_examples>
 
 <context>
 {{CONTEXT}}
 </context>
-
+{{HISTORY}}
 <user_query>
 {{QUERY}}
 </user_query>
@@ -173,10 +183,11 @@ class ChunkData(BaseModel):
 
 
 class RAGPromptInput(BaseModel):
-    """Masukan penyusun prompt: daftar chunk dan pertanyaan pengguna."""
+    """Masukan penyusun prompt: daftar chunk, pertanyaan pengguna, dan riwayat singkat."""
 
     context_chunks: list[ChunkData]
     user_query: str = Field(min_length=1)
+    chat_history: list[dict[str, str]] = Field(default_factory=list)
 
     @field_validator("user_query")
     @classmethod
@@ -213,18 +224,70 @@ def format_context_block(chunks: list[ChunkData]) -> str:
     return "\n\n".join(sections)
 
 
+def format_history_block(chat_history: list[dict[str, str]]) -> str:
+    """Format maksimal 6 pesan terakhir menjadi blok riwayat percakapan singkat."""
+    if not chat_history:
+        return ""
+    lines: list[str] = ["\n<conversation_history>"]
+    for msg in chat_history[-6:]:
+        role_label = "Mahasiswa" if msg.get("role") == "user" else "Asisten"
+        content = str(msg.get("content", "")).strip()
+        if content:
+            lines.append(f"{role_label}: {content[:350]}")
+    lines.append("</conversation_history>\n")
+    return "\n".join(lines) if len(lines) > 2 else ""
+
+
 def build_rag_prompt(input_data: RAGPromptInput) -> str:
-    """Sisipkan konteks dan pertanyaan ke templat. Kueri tidak di-.format()."""
+    """Sisipkan konteks, riwayat percakapan, dan pertanyaan ke templat."""
     context_block = format_context_block(input_data.context_chunks)
-    return SYSTEM_PROMPT_TEMPLATE.replace("{{CONTEXT}}", context_block).replace(
-        "{{QUERY}}", input_data.user_query
+    history_block = format_history_block(input_data.chat_history)
+    return (
+        SYSTEM_PROMPT_TEMPLATE.replace("{{CONTEXT}}", context_block)
+        .replace("{{HISTORY}}", history_block)
+        .replace("{{QUERY}}", input_data.user_query)
+    )
+
+
+REWRITE_QUERY_PROMPT_TEMPLATE = """\
+Ubah pertanyaan terbaru mahasiswa menjadi SATU kalimat kueri pencarian mandiri yang
+jelas dan lengkap dalam bahasa Indonesia untuk mencari Panduan Akademik UMB.
+
+ATURAN KETAT:
+- Gunakan riwayat percakapan HANYA jika pertanyaan terbaru secara jelas merujuk
+  topik sebelumnya dengan kata rujukan tidak lengkap (seperti "kalau semester 5-nya?",
+  "syaratnya apa?", "kalau prodi itu?", "biayanya berapa?").
+- JIKA pertanyaan terbaru sudah berdiri sendiri atau membahas mata kuliah/topik baru
+  (misal "matkul machine learning berapa sks?" setelah sebelumnya membahas "teknik elektro"),
+  DILARANG KERAS menyisipkan nama prodi atau fakultas dari riwayat percakapan!
+  Kembalikan persis pertanyaan terbaru tersebut.
+- Jawab HANYA dengan teks kueri saja tanpa penjelasan.
+
+Riwayat percakapan:
+{history}
+
+Pertanyaan terbaru: {query}
+Kueri mandiri:"""
+
+
+def build_rewrite_prompt(user_query: str, chat_history: list[dict[str, str]]) -> str:
+    """Susun prompt untuk menulis ulang pertanyaan lanjutan menjadi kueri mandiri."""
+    history_lines = []
+    for msg in chat_history[-6:]:
+        role_label = "Mahasiswa" if msg.get("role") == "user" else "Asisten"
+        content = str(msg.get("content", "")).strip()
+        if content:
+            history_lines.append(f"{role_label}: {content[:300]}")
+    history_text = "\n".join(history_lines) or "(kosong)"
+    return REWRITE_QUERY_PROMPT_TEMPLATE.replace("{history}", history_text).replace(
+        "{query}", user_query.strip()
     )
 
 
 CASUAL_CHAT_PROMPT_TEMPLATE = """\
 Anda adalah asisten virtual Panduan Akademik Universitas Mercu Buana (UMB) 2025/2026
-yang ramah, sopan, dan komunikatif. Pengguna baru saja mengirim pesan sapaan atau
-obrolan ringan: "{query}"
+yang ramah, sopan, dan komunikatif.{history_note}
+Pengguna baru saja mengirim pesan sapaan atau obrolan ringan: "{query}"
 
 Balas pesan tersebut secara natural dan hangat dalam 1-3 kalimat bahasa Indonesia,
 lalu tawarkan bantuan seputar Panduan Akademik UMB (seperti aturan perkuliahan,
@@ -233,10 +296,47 @@ atau akreditasi program studi). Jangan mengarang fakta atau menyebut nomor halam
 """
 
 
-def build_casual_prompt(user_query: str) -> str:
+def build_casual_prompt(
+    user_query: str, chat_history: list[dict[str, str]] | None = None
+) -> str:
     """Susun prompt ringan untuk merespons sapaan atau basa-basi secara natural."""
     clean_query = user_query.strip()
-    return CASUAL_CHAT_PROMPT_TEMPLATE.replace("{query}", clean_query)
+    history_note = ""
+    if chat_history:
+        history_text = format_history_block(chat_history)
+        if history_text:
+            history_note = f"\nKonteks obrolan sebelumnya:{history_text}"
+    return CASUAL_CHAT_PROMPT_TEMPLATE.replace("{history_note}", history_note).replace(
+        "{query}", clean_query
+    )
+
+
+NOT_FOUND_PROMPT_TEMPLATE = """\
+Anda adalah asisten virtual resmi Panduan Akademik Universitas Mercu Buana (UMB) 2025/2026
+yang ramah, sopan, dan komunikatif.
+
+Pertanyaan pengguna: "{query}"
+
+Hasil pencarian pada Buku Panduan Akademik UMB tidak menemukan informasi yang relevan
+untuk menjawab pertanyaan di atas.
+
+Tugas Anda: Berikan respons penolakan yang RAMAH dan SOPAN dalam 1-3 kalimat bahasa
+Indonesia (jangan mengarang informasi atau menyebut nomor halaman):
+- Jika pertanyaan berada di luar konteks akademik kampus (misal resep, hiburan, transportasi
+  umum, hal acak): sampaikan bahwa Anda tidak dapat memberikan informasi di luar konteks
+  Panduan Akademik UMB, lalu tawarkan bantuan seputar panduan kampus.
+- Jika pertanyaan masih relevan dengan kehidupan kampus/akademik (misal biaya UKT/SPP,
+  SIAKAD, nama dosen, KTM, beasiswa, wisuda): sampaikan dengan ramah bahwa hal tersebut belum
+  tercantum di Buku Panduan Akademik UMB 2025/2026 dan sarankan menghubungi unit terkait
+  (seperti BAA/Keuangan/Prodi).
+
+Awali jawaban Anda dengan marker persis `[NOT_FOUND] `.
+"""
+
+
+def build_not_found_prompt(user_query: str) -> str:
+    """Susun prompt respons penolakan ramah untuk kueri tanpa hasil di panduan."""
+    return NOT_FOUND_PROMPT_TEMPLATE.replace("{query}", user_query.strip())
 
 
 def _mock_chunks() -> list[ChunkData]:

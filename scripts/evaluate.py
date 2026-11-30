@@ -23,7 +23,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from backend.app.schemas.chat import ChatRequest, ChatResponse
+from backend.app.schemas.chat import ChatFilter, ChatRequest, ChatResponse
 from backend.app.services.generate import parse_cited_pages
 
 logger = logging.getLogger("umb_rag.eval")
@@ -66,7 +66,9 @@ def evaluate_single_query(
     halaman_kunci = [int(p) for p in item.get("halaman_kunci", [])]
     jawaban_kunci = item.get("jawaban_kunci", "")
 
-    req = ChatRequest(question=question)
+    filter_data = item.get("filter_benar")
+    filters = ChatFilter(**filter_data) if isinstance(filter_data, dict) else None
+    req = ChatRequest(question=question, filters=filters)
 
     start_time = time.perf_counter()
     resp = query_fn(req)
@@ -139,6 +141,14 @@ def compute_metrics(eval_results: list[dict[str, Any]]) -> dict[str, Any]:
     hits = [r["hit_at_k"] for r in in_scope if r["hit_at_k"] is not None]
     hit_rate = (sum(hits) / len(hits) * 100) if hits else 0.0
 
+    # Answer Found Rate (dalam_cakupan yang tidak keliru ditolak)
+    answered_in_scope = [not r["is_rejected"] for r in in_scope]
+    answer_found_rate = (
+        (sum(answered_in_scope) / len(answered_in_scope) * 100)
+        if answered_in_scope
+        else 0.0
+    )
+
     # Citation Accuracy
     citations = [r["citation_correct"] for r in in_scope if r["citation_correct"] is not None]
     citation_accuracy = (sum(citations) / len(citations) * 100) if citations else 0.0
@@ -156,6 +166,7 @@ def compute_metrics(eval_results: list[dict[str, Any]]) -> dict[str, Any]:
         "jumlah_dalam_cakupan": len(in_scope),
         "jumlah_di_luar_cakupan": len(out_scope),
         "hit_rate_at_k": round(hit_rate, 2),
+        "answer_found_rate": round(answer_found_rate, 2),
         "citation_accuracy": round(citation_accuracy, 2),
         "correct_rejection_rate": round(rejection_rate, 2),
         "avg_latency_sec": round(avg_latency, 3),
@@ -174,6 +185,7 @@ def render_markdown_report(metrics: dict[str, Any], results: list[dict[str, Any]
         "|---|---|---|",
         f"| **Total Pertanyaan** | {metrics.get('total_pertanyaan', 0)} | Seluruh set pertanyaan evaluasi |",
         f"| **Retrieval Hit Rate** | {metrics.get('hit_rate_at_k', 0.0)}% | Minimal 1 halaman kunci ditemukan di chunk |",
+        f"| **Answer Found Rate** | {metrics.get('answer_found_rate', 0.0)}% | Pertanyaan dalam cakupan terjawab (tidak keliru ditolak) |",
         f"| **Citation Accuracy** | {metrics.get('citation_accuracy', 0.0)}% | Nomor halaman sitasi tepat sesuai kunci jawaban |",
         f"| **Correct Rejection Rate** | {metrics.get('correct_rejection_rate', 0.0)}% | Pertanyaan di luar cakupan berhasil ditolak |",
         f"| **Rata-rata Latensi** | {metrics.get('avg_latency_sec', 0.0)} dtk | Waktu respons per pertanyaan |",
@@ -312,6 +324,18 @@ def main() -> None:
         action="store_true",
         help="Pakai pipeline mock jika database/API belum aktif",
     )
+    parser.add_argument(
+        "--delay",
+        type=float,
+        default=None,
+        help="Jeda detik antar pertanyaan pada mode live untuk keamanan rate limit (default: 1.5)",
+    )
+    parser.add_argument(
+        "--limit",
+        type=int,
+        default=0,
+        help="Batasi jumlah pertanyaan uji yang dijalankan (0 = seluruh dataset)",
+    )
     args = parser.parse_args()
 
     dataset_path = Path(args.dataset)
@@ -319,10 +343,13 @@ def main() -> None:
         dataset_path = PROJECT_ROOT / dataset_path
 
     items = load_dataset(dataset_path)
+    if args.limit > 0:
+        items = items[: args.limit]
 
     # Tentukan fungsi query pipeline
+    is_mock_mode = args.mock
     pipeline_fn: Callable[[ChatRequest], ChatResponse]
-    if args.mock:
+    if is_mock_mode:
         pipeline_fn = get_mock_pipeline()
     else:
         try:
@@ -335,13 +362,26 @@ def main() -> None:
                 exc,
             )
             pipeline_fn = get_mock_pipeline()
+            is_mock_mode = True
+
+    delay_sec = args.delay if args.delay is not None else (0.0 if is_mock_mode else 1.5)
 
     eval_results: list[dict[str, Any]] = []
-    print(f"\nMemulai evaluasi terhadap {len(items)} pertanyaan...")
-    for idx, item in enumerate(items, start=1):
-        print(f"[{idx}/{len(items)}] Menguji: {item.get('pertanyaan', '')[:60]}...")
-        result = evaluate_single_query(item, pipeline_fn)
-        eval_results.append(result)
+    print(f"\nMemulai evaluasi terhadap {len(items)} pertanyaan (jeda={delay_sec}s)...")
+    try:
+        for idx, item in enumerate(items, start=1):
+            print(f"[{idx}/{len(items)}] Menguji: {item.get('pertanyaan', '')[:60]}...")
+            result = evaluate_single_query(item, pipeline_fn)
+            eval_results.append(result)
+            if delay_sec > 0 and idx < len(items):
+                time.sleep(delay_sec)
+    finally:
+        if not is_mock_mode:
+            try:
+                from backend.app.db import close_db_pool
+                close_db_pool()
+            except Exception:
+                pass
 
     metrics = compute_metrics(eval_results)
     report_text = render_markdown_report(metrics, eval_results)

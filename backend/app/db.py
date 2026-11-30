@@ -20,6 +20,7 @@ def init_db_pool() -> ConnectionPool:
             conninfo=settings.database_url,
             min_size=1,
             max_size=10,
+            open=True,
             configure=lambda conn: register_vector(conn),
         )
     return _pool
