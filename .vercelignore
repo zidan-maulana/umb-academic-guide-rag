@@ -1,0 +1,12 @@
+.git
+.venv
+.env
+.env.*
+.pytest_cache
+__pycache__
+data
+docs
+scripts
+backend/tests
+docker-compose.yml
+*.md

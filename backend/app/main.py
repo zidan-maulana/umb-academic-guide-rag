@@ -1,6 +1,7 @@
 """Main FastAPI application entrypoint (docs/sdd.md)."""
 
 from contextlib import asynccontextmanager
+import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -24,11 +25,18 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+_vercel_origins = [
+    f"https://{host.strip()}"
+    for host in (os.getenv("VERCEL_URL"), os.getenv("VERCEL_PROJECT_PRODUCTION_URL"))
+    if host and host.strip()
+]
+
 # Origin :5500 dipakai python -m http.server di folder frontend/
 _cors_origins = list(
     dict.fromkeys(
         [
             *settings.cors_origins,
+            *_vercel_origins,
             "http://localhost:5500",
             "http://127.0.0.1:5500",
         ]

@@ -28,6 +28,15 @@ class GenerationError(Exception):
     """Gagal memanggil Gemini atau memproses jawaban model."""
 
 
+def _resolve_model_name() -> str:
+    """Ambil nama model Gemini dari env (GEMINI_MODEL atau LLM_MODEL)."""
+    return (
+        os.getenv("GEMINI_MODEL")
+        or os.getenv("LLM_MODEL")
+        or DEFAULT_MODEL
+    ).strip() or DEFAULT_MODEL
+
+
 def _get_client() -> genai.Client:
     """Kembalikan klien Gemini tunggal. Raise jika API key belum di-set."""
     global _client
@@ -117,7 +126,7 @@ def generate_answer(
     if chunks is None:
         chunks = []
     effective_prompt = prompt or question or ""
-    model_name = (os.getenv("GEMINI_MODEL") or DEFAULT_MODEL).strip() or DEFAULT_MODEL
+    model_name = _resolve_model_name()
     client = _get_client()
 
     try:
@@ -167,7 +176,7 @@ def rewrite_query_with_history(
         from backend.app.services.prompt import build_rewrite_prompt
 
         rewrite_prompt = build_rewrite_prompt(question, chat_history)
-        model_name = (os.getenv("GEMINI_MODEL") or DEFAULT_MODEL).strip() or DEFAULT_MODEL
+        model_name = _resolve_model_name()
         client = _get_client()
         response = client.models.generate_content(
             model=model_name,
