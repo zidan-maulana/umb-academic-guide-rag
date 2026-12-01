@@ -379,21 +379,28 @@
     border-radius: 24px;
   }
 
-  .composer {
-    padding: var(--space-3);
+  .composer,
+  [data-phase="hero"] .composer,
+  [data-phase="scanning"] .composer,
+  [data-phase="chat"] .composer {
+    min-height: 0;
+    padding: 11px 13px 9px;
+    gap: 6px;
     border-radius: 18px;
   }
 
-  [data-phase="hero"] .composer {
-    min-height: 140px;
-  }
-
-  .composer__input {
-    min-height: 22px;
-  }
-
+  .composer__input,
   [data-phase="hero"] .composer__input {
-    min-height: 60px;
+    min-height: 20px;
+    font-size: 0.78125rem;
+    line-height: 1.45;
+  }
+
+  .composer__input::placeholder {
+    font-size: 0.72rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .filter-pill__label {

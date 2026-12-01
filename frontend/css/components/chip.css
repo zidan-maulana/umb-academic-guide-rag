@@ -44,12 +44,6 @@
 
 @media (max-width: 639px) {
   .hero-chips {
-    padding-inline: var(--space-4);
-    gap: 6px;
-  }
-
-  .chip {
-    min-height: 32px;
-    padding: 4px 12px;
+    display: none;
   }
 }
