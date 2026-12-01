@@ -143,7 +143,8 @@
 
 @media (max-width: 639px) {
   [data-phase="hero"] .chat-stage {
-    padding: 52px 0 28px;
+    justify-content: flex-start;
+    padding: 56px 0 0;
   }
 
   .hero-mascot-slot {
@@ -151,6 +152,10 @@
     height: 156px;
     margin-top: -12px;
     margin-bottom: -18px;
+  }
+
+  [data-phase="hero"] .hero-mascot-slot {
+    margin-top: auto;
   }
 
   [data-phase="scanning"] .hero-mascot-slot {
@@ -174,12 +179,17 @@
   }
 
   .welcome {
+    flex-shrink: 0;
     padding-inline: var(--space-4);
     margin-bottom: 20px;
   }
 
+  [data-phase="hero"] .welcome {
+    margin-bottom: auto;
+  }
+
   .welcome__title {
-    font-size: clamp(0.95rem, 4.6vw, 1.3rem);
+    font-size: clamp(1.05rem, 5.35vw, 1.5rem);
     line-height: 1.25;
   }
 

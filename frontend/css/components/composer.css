@@ -18,11 +18,9 @@
 .composer-frame {
   padding: 9px;
   border-radius: 28px;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.72) 0%,
-    rgba(232, 244, 255, 0.62) 100%
-  );
+  background: linear-gradient(180deg,
+      rgba(255, 255, 255, 0.72) 0%,
+      rgba(232, 244, 255, 0.62) 100%);
   backdrop-filter: blur(20px) saturate(155%);
   -webkit-backdrop-filter: blur(20px) saturate(155%);
   box-shadow:
@@ -198,11 +196,9 @@
   min-width: 210px;
   padding: 5px;
   border-radius: 18px;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.88) 0%,
-    rgba(235, 246, 255, 0.82) 100%
-  );
+  background: linear-gradient(180deg,
+      rgba(255, 255, 255, 0.88) 0%,
+      rgba(235, 246, 255, 0.82) 100%);
   backdrop-filter: blur(20px) saturate(160%);
   -webkit-backdrop-filter: blur(20px) saturate(160%);
   box-shadow:
@@ -277,6 +273,7 @@
     opacity: 0;
     transform: translateY(-6px) scale(0.97);
   }
+
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
@@ -288,6 +285,7 @@
     opacity: 0;
     transform: translateY(6px) scale(0.97);
   }
+
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
@@ -370,8 +368,11 @@
 }
 
 @media (max-width: 639px) {
-  .composer-dock {
+  .composer-dock,
+  [data-phase="hero"] .composer-dock {
     padding-inline: var(--space-4);
+    padding-top: var(--space-3);
+    padding-bottom: max(var(--space-4), env(safe-area-inset-bottom));
   }
 
   .composer-frame {
