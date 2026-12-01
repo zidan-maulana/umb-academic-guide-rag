@@ -29,25 +29,25 @@ export function createSourceBadges(sources, { onToast } = {}) {
       buttons.forEach((b) => b.setAttribute("aria-expanded", "false"));
     });
 
-    const actions = [closeBtn];
+    const headChildren = [el("span", { text: title })];
     if (PDF_URL) {
-      const openLink = el(
-        "a",
-        {
-          className: "source-quote__action",
+      headChildren.push(
+        el("span", { className: "source-quote__dot", "aria-hidden": "true" }),
+        el("a", {
+          className: "source-quote__link",
           href: `${PDF_URL}#page=${src.halaman}`,
           target: "_blank",
           rel: "noopener noreferrer",
-        },
-        [icon("external", 14), "Buka PDF"]
+          text: "Lihat Sumber",
+          "aria-label": `Lihat sumber halaman ${src.halaman}`,
+        })
       );
-      actions.push(openLink);
     }
 
     quoteBox.replaceChildren(
-      el("div", { className: "source-quote__head" }, [el("span", { text: title })]),
+      el("div", { className: "source-quote__head" }, headChildren),
       el("p", { className: "source-quote__text", text: src.kutipan }),
-      el("div", { className: "source-quote__actions" }, actions)
+      el("div", { className: "source-quote__actions" }, [closeBtn])
     );
     quoteBox.hidden = false;
   };
