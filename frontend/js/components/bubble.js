@@ -64,15 +64,7 @@ export function createBotBubble(
     renderFormatted(content, entry.text);
   }
 
-  const bodyChildren = [];
-  if (isFallback || isError) {
-    bodyChildren.push(
-      el("span", { className: "bubble__lead-icon", "aria-hidden": "true" }, [
-        icon(isError ? "warn" : "info", 18),
-      ])
-    );
-  }
-  bodyChildren.push(content);
+  const bodyChildren = [content];
 
   const bubbleChildren = [el("div", { className: "bubble__body" }, bodyChildren)];
 
@@ -103,7 +95,7 @@ export function createBotBubble(
       className: "bubble__retry",
       text: COPY.retryLabel,
     });
-    on(retryBtn, "click", () => onRetry(entry.retryQuestion));
+    on(retryBtn, "click", () => onRetry(entry.retryQuestion, entry.retryFilters));
     bubbleChildren.push(retryBtn);
   }
 
@@ -115,7 +107,9 @@ export function createBotBubble(
       text: formatTime(entry.ts),
     }),
   ];
-  if (entry.modeLabel) {
+  if (isError) {
+    metaChildren.push(el("span", { className: "bubble__status-note", text: COPY.errStatusLabel }));
+  } else if (entry.modeLabel) {
     metaChildren.push(el("span", { className: "bubble__mode", text: entry.modeLabel }));
   }
   if (!isError) {

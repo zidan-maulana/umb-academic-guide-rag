@@ -49,8 +49,10 @@
   border-bottom-right-radius: var(--radius-xs);
 }
 
-/* Cardless bot reply directly on canvas */
-.bubble--bot {
+/* Cardless bot reply directly on canvas across normal, fallback, and error states */
+.bubble--bot,
+.bubble--fallback,
+.bubble--error {
   padding: 0 var(--space-1);
   background: transparent;
   border: 0;
@@ -59,47 +61,10 @@
   color: var(--text);
 }
 
-.bubble--fallback {
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-md);
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.78) 0%,
-    rgba(235, 246, 255, 0.7) 100%
-  );
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.92);
-  border-left: 3px solid var(--accent);
-  box-shadow: 0 8px 20px -8px rgba(24, 155, 255, 0.16);
-}
-
-.bubble--error {
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-md);
-  background-color: var(--danger-soft);
-  border: 1px solid var(--danger-border);
-  border-left: 3px solid var(--danger);
-}
-
 .bubble__body {
   display: flex;
   align-items: flex-start;
   gap: var(--space-3);
-}
-
-.bubble__lead-icon {
-  margin-top: 2px;
-  color: var(--primary);
-  flex-shrink: 0;
-}
-
-.bubble--fallback .bubble__lead-icon {
-  color: var(--primary-deep);
-}
-
-.bubble--error .bubble__lead-icon {
-  color: var(--danger);
 }
 
 .bubble__content {
@@ -135,50 +100,53 @@
 }
 
 .bubble__clarify-btn {
-  min-height: 36px;
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-sm);
-  border: 1px solid rgba(255, 255, 255, 0.92);
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.8) 0%,
-    rgba(235, 246, 255, 0.72) 100%
-  );
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  box-shadow: 0 4px 12px rgba(24, 155, 255, 0.12);
+  min-height: 34px;
+  padding: 4px 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  background: transparent;
+  box-shadow: none;
   color: var(--text);
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
   font-weight: 500;
   transition:
-    transform var(--dur-fast) var(--ease),
-    border-color var(--dur-fast) var(--ease),
-    background var(--dur-fast) var(--ease);
+    transform var(--dur-base) var(--ease),
+    border-color var(--dur-base) var(--ease),
+    background-color var(--dur-base) var(--ease),
+    color var(--dur-base) var(--ease);
 }
 
 .bubble__clarify-btn:hover {
   transform: translateY(-1px);
   border-color: rgba(24, 155, 255, 0.45);
-  background: var(--primary-soft);
+  background-color: rgba(24, 155, 255, 0.07);
   color: var(--primary-deep);
 }
 
 .bubble__retry {
   display: inline-flex;
   align-items: center;
-  min-height: var(--tap-min);
-  margin-top: var(--space-2);
-  padding: 0 var(--space-4);
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--danger-border);
-  background-color: var(--surface);
-  color: var(--danger);
-  font-size: var(--text-sm);
-  font-weight: 600;
+  gap: 6px;
+  min-height: 34px;
+  margin-top: var(--space-3);
+  padding: 4px 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  background: transparent;
+  box-shadow: none;
+  color: var(--primary-deep);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  transition:
+    transform var(--dur-base) var(--ease),
+    border-color var(--dur-base) var(--ease),
+    background-color var(--dur-base) var(--ease);
 }
 
 .bubble__retry:hover {
-  background-color: var(--danger-soft);
+  transform: translateY(-1px);
+  border-color: rgba(24, 155, 255, 0.45);
+  background-color: rgba(24, 155, 255, 0.07);
 }
 
 .bubble__meta {
@@ -191,12 +159,18 @@
   padding-inline: var(--space-1);
 }
 
-.bubble__mode {
+.bubble__mode,
+.bubble__status-note {
   padding: 2px var(--space-2);
   border-radius: var(--radius-xs);
   background-color: var(--surface-2);
   color: var(--text-muted);
   font-weight: 500;
+}
+
+.bubble__status-note {
+  background-color: var(--danger-soft);
+  color: var(--danger);
 }
 
 .copy-btn {

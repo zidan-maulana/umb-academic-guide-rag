@@ -14,14 +14,21 @@ export async function wakeHealth() {
   }
 }
 
-function mapHttpError(status, body) {
-  if (body && body.error && body.error.message) {
-    return String(body.error.message);
+export class FriendlyError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = "FriendlyError";
+    this.isFriendly = true;
   }
-  if (status === 422) return COPY.errValidation;
-  if (status === 429) return COPY.errRateLimit;
-  if (status === 504) return COPY.errTimeout;
-  if (status >= 500) return COPY.errServer;
+}
+
+function mapHttpError(status, body) {
+  const code = body && body.error && body.error.code ? String(body.error.code) : "";
+  if (status === 422 || code === "validation_error") return COPY.errValidation;
+  if (status === 429 || code === "rate_limit") return COPY.errRateLimit;
+  if (status === 504 || code === "timeout") return COPY.errTimeout;
+  if (status === 502 || code === "llm_error") return COPY.errBusy;
+  if (status >= 500 || code === "internal_error") return COPY.errServer;
   return COPY.errBusy;
 }
 
@@ -52,19 +59,22 @@ export async function askBackend(question, filters = null, history = null) {
       } catch {
         body = null;
       }
-      throw new Error(mapHttpError(res.status, body));
+      throw new FriendlyError(mapHttpError(res.status, body));
     }
 
     const data = await res.json();
     return parseChatResponse(data);
   } catch (err) {
-    if (err.name === "AbortError") {
-      throw new Error(COPY.errTimeout);
+    if (err instanceof FriendlyError) {
+      throw err;
+    }
+    if (err && err.name === "AbortError") {
+      throw new FriendlyError(COPY.errTimeout);
     }
     if (err instanceof TypeError) {
-      throw new Error(COPY.errNetwork);
+      throw new FriendlyError(COPY.errNetwork);
     }
-    throw err;
+    throw new FriendlyError(COPY.errServer);
   } finally {
     window.clearTimeout(timer);
   }

@@ -159,7 +159,8 @@ export function initChat() {
 
     const view = createBotBubble(entry, {
       animateText,
-      onRetry: (q) => sendQuestion(q, { fromRetry: true }),
+      onRetry: (q, retryFilters) =>
+        sendQuestion(q, { fromRetry: true, filters: retryFilters ?? composer.getFilters() }),
       onClarify: (q, field, value) => sendQuestion(q, { filters: { [field]: value } }),
       onToast: showToast,
     });
@@ -193,10 +194,16 @@ export function initChat() {
       return;
     }
 
-    const cancel = runTypewriter(view.content, entry.text, {
+    let cancel = null;
+    const skipTypewriter = () => {
+      if (cancel) cancel();
+    };
+    on(view.bubble, "click", skipTypewriter);
+
+    cancel = runTypewriter(view.content, entry.text, {
       onTick: () => scrollToBottom(messagesScroll, false),
       onDone: () => {
-        view.bubble.removeEventListener("click", cancel);
+        view.bubble.removeEventListener("click", skipTypewriter);
         if (entry.sources && entry.sources.length) {
           view.showBadges(entry.sources);
         }
@@ -204,7 +211,6 @@ export function initChat() {
         scrollToBottom(messagesScroll, false);
       },
     });
-    on(view.bubble, "click", cancel);
   };
 
   async function sendQuestion(raw, { fromRetry = false, filters = null } = {}) {
@@ -265,12 +271,14 @@ export function initChat() {
     } catch (err) {
       typing.destroy();
       dismissScanningMascot();
+      console.error("[Mibu]", err);
       const errEntry = {
         role: "bot",
         kind: "error",
-        text: err.message || COPY.errGeneric,
+        text: err && err.isFriendly ? err.message : COPY.errGeneric,
         ts: Date.now(),
         retryQuestion: question,
+        retryFilters: filters,
       };
       addMessage(errEntry);
       renderEntry(errEntry, { animateText: false });

@@ -5,7 +5,9 @@ export function loadHistory() {
     const raw = localStorage.getItem(HISTORY_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    return Array.isArray(parsed)
+      ? parsed.filter((item) => item && item.kind !== "error")
+      : [];
   } catch {
     return [];
   }
@@ -13,7 +15,10 @@ export function loadHistory() {
 
 export function saveHistory(messages) {
   try {
-    localStorage.setItem(HISTORY_KEY, JSON.stringify(messages));
+    const persistable = Array.isArray(messages)
+      ? messages.filter((item) => item && item.kind !== "error")
+      : [];
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(persistable));
   } catch {
     /* abaikan kegagalan penyimpanan */
   }

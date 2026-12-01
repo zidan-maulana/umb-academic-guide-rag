@@ -25,11 +25,12 @@ export const COPY = {
   greetingReply:
     "Halo! Aku Mibu, asisten Panduan Akademik Universitas Mercu Buana (UMB) 2025/2026. Silakan tanyakan info seputar aturan perkuliahan, batas SKS, kurikulum prodi, atau akreditasi.",
 
-  errBusy: "Layanan sedang sibuk. Coba beberapa saat lagi.",
-  errServer: "Server sedang bermasalah. Coba lagi.",
-  errTimeout: "Pencarian terlalu lama. Coba kirim ulang.",
-  errNetwork: "Tidak bisa terhubung ke server. Pastikan backend berjalan, lalu coba lagi.",
-  errGeneric: "Terjadi kendala. Coba lagi.",
-  errValidation: "Pertanyaan tidak valid. Periksa panjang dan isi pertanyaan.",
-  errRateLimit: "Terlalu banyak pertanyaan dalam waktu singkat. Tunggu sebentar lalu coba lagi.",
+  errStatusLabel: "Kendala sementara",
+  errBusy: "Layanan Mibu lagi cukup padat. Coba kirim ulang sebentar lagi ya.",
+  errServer: "Maaf, Mibu sedang mengalami kendala pada server. Coba lagi beberapa saat ya.",
+  errTimeout: "Pencarian butuh waktu lebih lama dari biasanya. Coba kirim ulang ya.",
+  errNetwork: "Koneksi ke server terputus. Pastikan internetmu aktif lalu coba lagi ya.",
+  errGeneric: "Maaf, ada kendala sementara saat memproses pesanmu. Coba lagi sebentar ya.",
+  errValidation: "Pertanyaan belum bisa diproses. Pastikan tidak kosong dan maksimal 500 karakter ya.",
+  errRateLimit: "Pertanyaannya terlalu cepat. Tunggu sebentar lalu coba kirim lagi ya.",
 };
